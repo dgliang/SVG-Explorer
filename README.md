@@ -21,4 +21,4 @@ Lab1 Phase 2 第一部分（VSCode 插件实践）的项目仓库：一个 VSCod
 
 如果看不到标记，在开发宿主的设置中搜索 `explorer.decorations.badges`，确认已启用资源管理器徽章。要运行自动化测试，在仓库根目录执行 `npm test`。
 
-任务原文文档见 [phase_cli_2-研-1.md](docs/phase_cli_2-研-1.md)
+第一部分的实现分析和验收截图见 [A.3 交付文档](docs/A.3/README.md)。实验要求见 [任务书](docs/phase_cli_2-研-1.md)。
