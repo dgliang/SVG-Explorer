@@ -1,5 +1,5 @@
 import * as assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
@@ -38,21 +38,66 @@ suite('SVG Explorer decorations', () => {
 		assert.equal(await provider.provideFileDecoration(vscode.Uri.file('gone.svg'), source.token), undefined);
 	});
 
-	test('marks an unopened SVG file and skips text files and directories', async () => {
-		const folder = await mkdtemp(join(tmpdir(), 'svg-explorer-'));
-		try {
-			await writeFile(join(folder, 'example.svg'), '<svg/>');
-			await writeFile(join(folder, 'notes.txt'), '');
-			await mkdir(join(folder, 'assets.svg'));
+	suite('unopened files in a temporary directory', () => {
+		const provider = new SvgFileDecorationProvider();
+		let folder: string;
+		const decorationFor = (name: string) =>
+			provider.provideFileDecoration(vscode.Uri.file(join(folder, name)), source.token);
 
-			const provider = new SvgFileDecorationProvider();
-			const decorationFor = (name: string) =>
-				provider.provideFileDecoration(vscode.Uri.file(join(folder, name)), source.token);
-			assert.equal((await decorationFor('example.svg'))?.badge, '[]');
-			assert.equal(await decorationFor('notes.txt'), undefined);
-			assert.equal(await decorationFor('assets.svg'), undefined);
-		} finally {
-			await rm(folder, { recursive: true, force: true });
+		setup(async () => { folder = await mkdtemp(join(tmpdir(), 'svg-explorer-')); });
+		teardown(async () => { await rm(folder, { recursive: true, force: true }); });
+
+		for (const [name, content, expectedBadge] of [
+			['example.svg', '<svg/>', '[]'],
+			['empty.svg', '', '[]'],
+			['unfinished.svg', '<svg><g', '[]'],
+			['logo.SVG', '<svg/>', '[]'],
+			['notes.txt', '<svg/>', undefined],
+			['example.svg.bak', '<svg/>', undefined]
+		] as const) {
+			test(`returns ${expectedBadge ?? 'no decoration'} for ${name}`, async () => {
+				await writeFile(join(folder, name), content);
+				const decoration = await decorationFor(name);
+				if (expectedBadge === undefined) {
+					assert.equal(decoration, undefined);
+				} else {
+					assert.equal(decoration?.badge, expectedBadge);
+				}
+			});
 		}
+
+		test('keeps badges on files when parent folders contain SVGs', async () => {
+			for (const directory of ['icons', 'assets.svg']) {
+				await mkdir(join(folder, directory));
+				const child = join(directory, 'dot.svg');
+				await writeFile(join(folder, child), '<svg/>');
+				const decoration = await decorationFor(child);
+				assert.equal(decoration?.badge, '[]');
+				assert.ok(!decoration.propagate);
+				assert.equal(await decorationFor(directory), undefined);
+			}
+		});
+
+		test('still decorates an existing SVG after a requested file was deleted', async () => {
+			await writeFile(join(folder, 'example.svg'), '<svg/>');
+			const gone = join(folder, 'gone.svg');
+			await writeFile(gone, '<svg/>');
+			await unlink(gone);
+			assert.equal(await decorationFor('gone.svg'), undefined);
+			assert.equal((await decorationFor('example.svg'))?.badge, '[]');
+		});
+
+		test('preserves directory entries and exact bytes on repeated requests', async () => {
+			const name = 'original.svg';
+			const path = join(folder, name);
+			await writeFile(path, '\uFEFF<svg><text>示例</text></svg>\r\n');
+			const names = await readdir(folder);
+			const bytes = await readFile(path);
+			for (let request = 0; request < 2; request++) {
+				assert.equal((await decorationFor(name))?.badge, '[]');
+				assert.deepEqual(await readdir(folder), names);
+				assert.deepEqual(await readFile(path), bytes);
+			}
+		});
 	});
 });

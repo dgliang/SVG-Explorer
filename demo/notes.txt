@@ -1,1 +1,1 @@
-这是普通文本文件，用于对照检查资源管理器中的 SVG 文件标记。
+<svg xmlns="http://www.w3.org/2000/svg"><text y="16">这是文本文件</text></svg>
