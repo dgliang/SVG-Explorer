@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">
   <g id="card">
-    <rect x="4" y="4" width="112" height="72" rx="8" fill="steelblue"/>
+    <rect id="start" x="4" y="4" width="112" height="72" rx="8" fill="steelblue"/>
     <text x="60" y="46" text-anchor="middle" fill="white">SVG</text>
   </g>
 </svg>
