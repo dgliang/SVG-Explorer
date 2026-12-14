@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="400" height="300"
+     viewBox="0 0 400 300">
+
+    <g id="diagram">
+
+        <g id="groupA">
+            <rect id="start"
+                  x="30" y="30"
+                  width="120" height="60"
+                  fill="#4A90E2"/>
+
+            <circle
+                cx="220" cy="60"
+                r="30"
+                fill="#50C878"/>
+        </g>
+
+        <g id="groupB">
+            <text x="30" y="160">
+                SVG Outline
+            </text>
+
+            <g>
+                <rect x="30" y="190"
+                      width="100" height="50"/>
+            </g>
+        </g>
+
+    </g>
+</svg>
