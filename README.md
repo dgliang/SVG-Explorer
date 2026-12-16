@@ -1,39 +1,68 @@
 # SVG Explorer
 
-SVG Explorer 是 Lab1 Phase 2 第一部分的 VS Code 扩展。它在资源管理器中为 `.svg` 文件显示 `[]` 标记，并在原生大纲（Outline）中展示元素层级，支持点击节点定位源码。
+一个使用 TypeScript 编写的 VS Code 扩展，实现 Lab1 Phase 2 第一部分（VSCode 插件实践）的两项能力：在资源管理器中标记 SVG 文件，在原生大纲视图中展示 SVG 元素层级并支持点击定位。
 
-按任务书第 7 节要求，第一部分 A.3 的设计分析、演示截图和测试结果集中在 [实验交付文档](doc/README.md)。本页介绍如何启动扩展和复现两项功能。
+扩展只向宿主提供显示数据，不重命名文件、不修改文件内容；界面之外的任何状态都保持不变。
 
-## 启动扩展
+| 任务 | 实现 |
+| --- | --- |
+| A.1 SVG 文件标记 | 资源管理器（Explorer）在 `.svg` 文件行尾显示 `[]` 徽标，后缀匹配忽略大小写；目录、非 SVG 文件与备份文件不显示徽标。 |
+| A.2 SVG 大纲 | 原生大纲（Outline）按嵌套层级列出元素，节点名为 `标签名#id`，缺少 id 时仅显示标签名；点击节点定位到源码，编辑未保存时大纲随缓冲区内容更新。 |
+| A.3 分析与提交 | [实验报告](doc/README.md) 收录职责划分、设计模式对照、Phase 1 复用评估、测试与验收记录。 |
 
-1. 准备好 Node.js 24 和 npm，用 VS Code 1.146 或更高的 1.x 版本打开仓库根目录（包含 `package.json` 的文件夹）。
-2. 首次运行或依赖更新后，在仓库根目录的集成终端执行 `npm ci` 安装依赖。
-3. 打开“运行和调试”，选择 **Run Extension**，按 **F5**。项目会自动编译，并打开一个新的“扩展开发宿主”窗口。
-4. 在新窗口自动打开的 [demo 文件夹](demo/) 中依次检查下面两项功能。扩展会在宿主启动后自动激活。
+## 环境要求
 
-## A.1 文件标记
+- Node.js 24 与 npm
+- VS Code 1.146 及以上（`package.json` 中 `engines.vscode` 为 `^1.146.0`）
 
-保持 SVG 关闭，在左侧资源管理器展开 `icons` 和 `assets.svg` 两个目录。
+## 安装与启动
 
-| 演示条目 | 预期标记 | 检查点 |
-| --- | --- | --- |
-| `example.svg`、`nested.svg`、`logo.SVG` | `[]` | 小写和大写扩展名都能识别 |
-| `empty.svg`、`unfinished.svg` | `[]` | 前者为零字节文件，后者是尚未写完的 XML |
-| `notes.txt`、`example.svg.bak` | 无 | 两个文件都含 SVG 内容，实际扩展名分别为 `.txt` 和 `.bak` |
-| `icons/`、`assets.svg/` | 无 | 即使目录名以 `.svg` 结尾，目录本身也无标记 |
-| `icons/dot.svg`、`assets.svg/dot.svg` | `[]` | 两个目录中的 SVG 子文件均有标记 |
+```bash
+npm ci
+```
 
-要演示删除，可以在 `demo` 里临时新建 `gone.svg`，看到 `[]` 后删除它，再确认 `example.svg` 的标记仍然可见。要验证删除后的查询和连续两次请求对原文件的影响，运行下方的自动化测试；测试会在临时目录中比对文件名和原始字节。
+用 VS Code 打开仓库根目录，在“运行和调试”中选择 **Run Extension** 并按下 F5。启动前执行默认构建任务（`npm run watch`），把 `src/` 编译到 `out/`；扩展开发宿主以 [demo/](demo/) 为工作区打开。
 
-如果看不到标记，在开发宿主的设置中搜索 `explorer.decorations.badges`，确认已启用资源管理器徽章。
+## 示例工作区
 
-## A.2 大纲与源码定位
+[demo/](demo/) 覆盖标记与大纲的判定边界，可直接用于验收：
 
-1. 在开发宿主中打开 [nested.svg](demo/nested.svg)。如果看到图片预览，右键编辑器标签页，选择“重新打开编辑器的方式”中的“文本编辑器”。
-2. 展开资源管理器下方的“大纲”（Outline）。如果视图隐藏，可从资源管理器右上角的“…”菜单启用。依次展开 `svg → g#diagram → g#groupA`，点击 `rect#start`，光标应跳到第 9 行的 `rect`。同组的 `circle` 没有 id，只显示标签名。
-3. 将第 9 行的 `id="start"` 改为 `id="end"`，稍等即可看到大纲更新为 `rect#end`。按 **Ctrl+Z** 还原。
-4. 打开 [unfinished.svg](demo/unfinished.svg)，此时大纲为空。全选并替换为 `<svg><g id="recovered"><circle/></g></svg>`，无需保存即可看到 `svg → g#recovered → circle`。演示后撤销修改。
+| 路径 | 用途 |
+| --- | --- |
+| `example.svg`、`nested.svg` | 正常 SVG；`nested.svg` 含多层分组，用于大纲定位 |
+| `logo.SVG` | 大写后缀，验证后缀匹配忽略大小写 |
+| `empty.svg`、`unfinished.svg` | 空文件与未完成文件，验证标记不依赖解析结果 |
+| `notes.txt`、`example.svg.bak` | 非 SVG 条目，验证不会误标记 |
+| `assets.svg/`、`icons/` | 名为 `assets.svg` 的目录及其子文件，验证目录排除与徽标不向父目录传播 |
+| `.vscode/settings.json` | 将 `*.svg` 关联到文本编辑器，避免默认以图片预览方式打开 |
 
-## 自动化测试
+## 使用
 
-在仓库根目录执行 `npm test`，依次运行 TypeScript 编译、ESLint 和 VS Code 宿主测试。首次运行测试可能需要下载测试用的 VS Code。
+**文件标记。** 扩展在 VS Code 启动完成后（`onStartupFinished`）自动激活，无须打开文件即可在 Explorer 中看到徽标。若徽标不可见，确认设置 `explorer.decorations.badges` 处于开启状态。
+
+**大纲定位。** 以文本方式打开 `demo/nested.svg`，展开资源管理器下方的“大纲”，层级为 `svg → g#diagram → g#groupA`。选择 `rect#start` 会定位到第 9 行的标签名；把 `id="start"` 改为 `id="end"` 后，未保存状态下大纲即更新为 `rect#end`。若 SVG 被当作图片打开，右键编辑器标签页，选择“重新打开编辑器的方式 → 文本编辑器”。
+
+## 代码结构
+
+| 文件 | 职责 |
+| --- | --- |
+| [src/extension.ts](src/extension.ts) | 激活入口：注册两个提供器与示例命令，注册句柄统一加入 `context.subscriptions` 由宿主释放 |
+| [src/svgFileDecorationProvider.ts](src/svgFileDecorationProvider.ts) | 文件装饰提供器：按 URI 后缀与条目类型判定，返回 `FileDecoration` 或 `undefined` |
+| [src/svgParser.ts](src/svgParser.ts) | 基于 `saxes` 的事件式 SVG 解析器，输出带源码偏移的元素树，不依赖 VS Code API |
+| [src/svgElement.ts](src/svgElement.ts) | 只读元素模型：标签名、可选 id、元素与标签名的 UTF-16 偏移量、子节点 |
+| [src/svgDocumentSymbolProvider.ts](src/svgDocumentSymbolProvider.ts) | 大纲提供器：把元素树转换为 `DocumentSymbol` 层级与定位范围 |
+
+## 测试
+
+```bash
+npm test
+```
+
+`pretest` 先执行 `npm run compile` 与 `npm run lint`，随后由 `@vscode/test-cli` 在扩展宿主中运行 `out/test/**/*.test.js`。测试套件共 39 项用例：文件装饰 12 项、SVG 解析 13 项、大纲提供器 7 项、宿主集成 6 项，另有 1 项脚手架示例。用例分布与验收对照见[实验报告](doc/README.md#7-测试与验收)。
+
+## 文档
+
+- [实验报告：A.1–A.3](doc/README.md)
+- [实验任务书](doc/phase_cli_2-研-1.md)
+- [A.1 开发规划](doc/A.1/开发规划.md)
+- [A.2 设计与 Phase 1 对比](doc/A.2/A2部分文档.docx)
